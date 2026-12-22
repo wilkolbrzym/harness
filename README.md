@@ -20,8 +20,10 @@ On creation (`.devcontainer/setup-zcode.sh`):
 
 On every start (`.devcontainer/start-ui.sh`):
 
-1. Starts Xvfb, fluxbox, x11vnc and websockify on `:6080`.
-2. Starts ZCode Desktop (`zcode --no-sandbox --disable-gpu --ozone-platform=x11`).
+1. Starts a detached `tmux` session `zcode-ui` running
+   `.devcontainer/ui-supervisor.sh`.
+2. The supervisor starts Xvfb, fluxbox, x11vnc, websockify on `:6080` and
+   ZCode Desktop, and restarts any component that exits.
 3. Starts a `tmux` keepalive session that prints a line every minute.
 
 Logs: `~/.zcode-ui/ui.log` and `~/.zcode-ui/zcode.log`.
