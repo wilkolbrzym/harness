@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Installs the newest ZCode Desktop for Linux x64 plus a headless X/VNC stack.
+# Safe to re-run: it reads the version currently installed from dpkg and skips
+# the download when it already matches the newest version published on zcode.z.ai.
+set -euo pipefail
+
+SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+if [[ ${EUID} -ne 0 ]]; then
+  exec sudo -E bash "$SCRIPT" "$@"
+fi
+
+log() { printf '[harness] %s\n' "$*"; }
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y --no-install-recommends \
+  ca-certificates curl xvfb x11vnc novnc websockify fluxbox dbus-x11 xterm tmux \
+  libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0
+
+latest_version() {
+  local html ver
+  html="$(curl -fsSL --retry 3 --max-time 30 https://zcode.z.ai/en/docs/install || true)"
+  ver="$(printf '%s' "$html" \
+    | grep -oE 'releases/[0-9]+\.[0-9]+\.[0-9]+/linux-x64/ZCode-[0-9]+\.[0-9]+\.[0-9]+-linux-x64\.deb' \
+    | sed -E 's#releases/([0-9.]+)/.*#\1#' \
+    | sort -V | tail -n1 || true)"
+  printf '%s\n' "${ver:-4.2.1}"
+}
+
+VERSION="${ZCODE_VERSION:-$(latest_version)}"
+INSTALLED="$(dpkg-query -W -f='${Version}' zcode 2>/dev/null || true)"
+log "latest ZCode version: ${VERSION} (installed: ${INSTALLED:-none})"
+
+if [[ -n "$INSTALLED" && "$INSTALLED" == "${VERSION}-"* ]]; then
+  log "ZCode ${VERSION} already installed"
+else
+  DEB="ZCode-${VERSION}-linux-x64.deb"
+  URL="https://cdn-zcode.z.ai/zcode/electron/releases/${VERSION}/linux-x64/${DEB}"
+  META="https://cdn-zcode.z.ai/zcode/electron/releases/${VERSION}/linux-x64/latest.yml"
+  log "downloading ${URL}"
+  curl -fsSL --retry 3 --max-time 900 "$URL" -o "/tmp/${DEB}"
+  EXPECTED="$(curl -fsSL --retry 3 --max-time 60 "$META" 2>/dev/null \
+    | awk -v f="$DEB" '$1=="-" && $2=="url:" && $3==f {getline; if ($1=="sha512:") print $2}' || true)"
+  if [[ -n "$EXPECTED" ]]; then
+    ACTUAL_HEX="$(sha512sum "/tmp/${DEB}" | awk '{print $1}')"
+    EXPECTED_HEX="$(printf '%s' "$EXPECTED" | base64 -d | od -An -tx1 | tr -d ' \n')"
+    if [[ "$ACTUAL_HEX" != "$EXPECTED_HEX" ]]; then
+      log "checksum mismatch for ${DEB}"
+      exit 1
+    fi
+    log "sha512 verified"
+  fi
+  apt-get install -y --no-install-recommends "/tmp/${DEB}"
+  rm -f "/tmp/${DEB}"
+fi
+
+dpkg-query -W -f='${Package} ${Version}\n' zcode
+command -v zcode >/dev/null
+log "ZCode installed at $(command -v zcode)"
