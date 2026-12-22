@@ -11,18 +11,24 @@ latest **ZCode Desktop** harness (4 cores, 16 GB RAM, 32 GB disk).
 
 ## What the Codespace does
 
-On creation (`.devcontainer/setup-zcode.sh`):
+On creation (`.devcontainer/setup-zcode.sh` and `.devcontainer/setup-persist.sh`):
 
-1. Installs Xvfb, x11vnc, noVNC/websockify, fluxbox and tmux.
+1. Installs Xvfb, x11vnc, noVNC/websockify, XFCE, Google Chrome, tmux and
+   build tools.
 2. Resolves the newest Linux x64 ZCode version from
    <https://zcode.z.ai/en/docs/install>, downloads the `.deb` from the official
    CDN, verifies its SHA-512 against the release `latest.yml`, and installs it.
+3. Creates `/workspaces/.harness-data` on the persistent Codespace volume and
+   links `~/Projects`, `~/.zcode`, `~/.config/ZCode`,
+   `~/.config/google-chrome`, `~/Desktop`, `.gitconfig` and `.git-credentials`
+   there, so all writes are saved automatically and survive stop/start and
+   container rebuilds.
 
 On every start (`.devcontainer/start-ui.sh`):
 
 1. Starts a detached `tmux` session `zcode-ui` running
    `.devcontainer/ui-supervisor.sh`.
-2. The supervisor starts Xvfb, fluxbox, x11vnc, websockify on `:6080` and
+2. The supervisor starts Xvfb, XFCE, x11vnc, websockify on `:6080` and
    ZCode Desktop, and restarts any component that exits.
 3. Starts a `tmux` keepalive session that prints a line every minute.
 

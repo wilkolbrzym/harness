@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Long-running supervisor kept alive by the zcode-ui tmux session.
-# Starts Xvfb, fluxbox, x11vnc, websockify (noVNC on :6080) and ZCode Desktop,
+# Starts Xvfb, XFCE, x11vnc, websockify (noVNC on :6080) and ZCode Desktop,
 # and restarts any component that exits.
 set -u
 
@@ -18,20 +18,42 @@ if [[ ! -d /tmp/.X11-unix ]]; then
   sudo chmod 1777 /tmp/.X11-unix 2>/dev/null || true
 fi
 
+# System D-Bus (quietly used by XFCE/Chrome/ZCode).
+if [[ ! -S /run/dbus/system_bus_socket ]]; then
+  sudo mkdir -p /run/dbus 2>/dev/null || true
+  sudo dbus-daemon --system --fork 2>>"$LOG_DIR/ui.log" || true
+fi
+
+# Session D-Bus shared by the supervisor and all launched apps.
+if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+  if [[ -f /tmp/.zcode-ui-dbus.env ]]; then
+    # shellcheck disable=SC1091
+    source /tmp/.zcode-ui-dbus.env
+  fi
+  if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || ! kill -0 "${DBUS_SESSION_BUS_PID:-0}" 2>/dev/null; then
+    eval "$(dbus-launch --sh-syntax)"
+    printf 'export DBUS_SESSION_BUS_ADDRESS=%q\nexport DBUS_SESSION_BUS_PID=%q\n' \
+      "$DBUS_SESSION_BUS_ADDRESS" "$DBUS_SESSION_BUS_PID" > /tmp/.zcode-ui-dbus.env
+  fi
+  export DBUS_SESSION_BUS_ADDRESS
+fi
+
 while true; do
   if ! pgrep -x Xvfb >/dev/null 2>&1; then
-    pkill -x fluxbox 2>/dev/null || true
+    pkill -x xfce4-session 2>/dev/null || true
+    pkill -x xfwm4 2>/dev/null || true
     pkill -x x11vnc 2>/dev/null || true
     pkill -x zcode 2>/dev/null || true
     rm -f /tmp/.X1-lock /tmp/.X11-unix/X1 2>/dev/null || true
     log "starting Xvfb"
-    Xvfb :1 -screen 0 1600x1000x24 -nolisten tcp >>"$LOG_DIR/ui.log" 2>&1 &
+    Xvfb :1 -screen 0 1920x1080x24 -nolisten tcp >>"$LOG_DIR/ui.log" 2>&1 &
     sleep 2
   fi
 
-  if ! pgrep -x fluxbox >/dev/null 2>&1; then
-    log "starting fluxbox"
-    fluxbox >>"$LOG_DIR/ui.log" 2>&1 &
+  if ! pgrep -x xfce4-session >/dev/null 2>&1; then
+    log "starting xfce4-session"
+    xfce4-session >>"$LOG_DIR/ui.log" 2>&1 &
+    sleep 2
   fi
 
   if ! pgrep -x x11vnc >/dev/null 2>&1; then

@@ -18,12 +18,23 @@ rm -f /etc/apt/sources.list.d/*yarn* /etc/apt/sources.list.d/yarn*
 apt-get update -y
 apt-get install -y --no-install-recommends \
   ca-certificates curl git sudo build-essential cmake ninja-build pkg-config \
-  xvfb x11vnc novnc websockify fluxbox dbus-x11 xterm tmux \
-  fontconfig fonts-dejavu-core \
+  xvfb x11vnc novnc websockify dbus-x11 xterm tmux \
+  xfce4 xfce4-terminal xfce4-taskmanager desktop-file-utils gnome-keyring \
+  fontconfig fonts-dejavu-core fonts-liberation \
   libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0 \
   libgbm1 libxcomposite1 libxdamage1 libxrandr2 libxkbcommon0 libpango-1.0-0 libcairo2
 apt-get install -y --no-install-recommends libasound2t64 2>/dev/null \
   || apt-get install -y --no-install-recommends libasound2 2>/dev/null || true
+
+# Google Chrome (stable channel)
+if ! command -v google-chrome-stable >/dev/null 2>&1; then
+  log "installing Google Chrome"
+  curl -fsSL --retry 3 --max-time 300 \
+    https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
+    -o /tmp/google-chrome-stable_current_amd64.deb
+  apt-get install -y --no-install-recommends /tmp/google-chrome-stable_current_amd64.deb
+  rm -f /tmp/google-chrome-stable_current_amd64.deb
+fi
 
 latest_version() {
   local html ver
@@ -65,3 +76,16 @@ fi
 dpkg-query -W -f='${Package} ${Version}\n' zcode
 command -v zcode >/dev/null
 log "ZCode installed at $(command -v zcode)"
+
+# Desktop shortcuts for the Codespace user
+REAL_USER="${SUDO_USER:-vscode}"
+REAL_HOME="$(getent passwd "$REAL_USER" | cut -d: -f6)"
+if [[ -n "$REAL_HOME" ]]; then
+  install -d -o "$REAL_USER" -g "$REAL_USER" "$REAL_HOME/Desktop"
+  for entry in google-chrome.desktop zcode.desktop; do
+    if [[ -f "/usr/share/applications/$entry" ]]; then
+      install -o "$REAL_USER" -g "$REAL_USER" -m 755 \
+        "/usr/share/applications/$entry" "$REAL_HOME/Desktop/$entry"
+    fi
+  done
+fi

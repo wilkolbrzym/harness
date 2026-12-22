@@ -16,6 +16,6 @@
       "visibility": "private"
     }
   },
-  "postCreateCommand": "bash .devcontainer/setup-zcode.sh",
+  "postCreateCommand": "bash .devcontainer/setup-zcode.sh && bash .devcontainer/setup-persist.sh",
   "postStartCommand": "bash .devcontainer/start-ui.sh"
 }
