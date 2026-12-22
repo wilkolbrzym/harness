@@ -1,9 +1,6 @@
 {
   "name": "harness",
-  "image": "mcr.microsoft.com/devcontainers/universal:2",
-  "features": {
-    "ghcr.io/devcontainers/features/sshd:1": {}
-  },
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
   "hostRequirements": {
     "cpus": 4,
     "memory": "16gb"

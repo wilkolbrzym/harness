@@ -38,7 +38,7 @@ fi
 
 if ! pgrep -x zcode >/dev/null 2>&1; then
   log "starting ZCode Desktop"
-  DISPLAY=:1 nohup zcode --no-sandbox --disable-gpu --ozone-platform=x11 \
+  DISPLAY=:1 nohup zcode --no-sandbox --disable-gpu --disable-dev-shm-usage --ozone-platform=x11 \
     >>"$LOG_DIR/zcode.log" 2>&1 &
   sleep 2
 fi

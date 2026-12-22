@@ -14,8 +14,13 @@ log() { printf '[harness] %s\n' "$*"; }
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
 apt-get install -y --no-install-recommends \
-  ca-certificates curl xvfb x11vnc novnc websockify fluxbox dbus-x11 xterm tmux \
-  libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0
+  ca-certificates curl git sudo build-essential cmake ninja-build pkg-config \
+  xvfb x11vnc novnc websockify fluxbox dbus-x11 xterm tmux \
+  fontconfig fonts-dejavu-core \
+  libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0 \
+  libgbm1 libxcomposite1 libxdamage1 libxrandr2 libxkbcommon0 libpango-1.0-0 libcairo2
+apt-get install -y --no-install-recommends libasound2t64 2>/dev/null \
+  || apt-get install -y --no-install-recommends libasound2 2>/dev/null || true
 
 latest_version() {
   local html ver
