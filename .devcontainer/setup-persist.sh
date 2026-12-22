@@ -10,7 +10,7 @@ if ! mkdir -p "$DATA_ROOT" 2>/dev/null; then
   sudo mkdir -p "$DATA_ROOT"
   sudo chown -R "$(id -u):$(id -g)" "$DATA_ROOT"
 fi
-mkdir -p "$DATA_ROOT"/{Projects,zcode,config-ZCode,config-google-chrome,Desktop}
+mkdir -p "$DATA_ROOT"/{Projects,zcode,config-ZCode,config-google-chrome,config-xfce4,config-autostart,local-share-xfce4,Desktop}
 
 link_dir() {
   local target="$1" dest="$2"
@@ -31,6 +31,10 @@ link_dir "$DATA_ROOT/Projects" "$HOME/Projects"
 link_dir "$DATA_ROOT/zcode" "$HOME/.zcode"
 link_dir "$DATA_ROOT/config-ZCode" "$HOME/.config/ZCode"
 link_dir "$DATA_ROOT/config-google-chrome" "$HOME/.config/google-chrome"
+link_dir "$DATA_ROOT/config-xfce4" "$HOME/.config/xfce4"
+link_dir "$DATA_ROOT/config-autostart" "$HOME/.config/autostart"
+mkdir -p "$HOME/.local/share"
+link_dir "$DATA_ROOT/local-share-xfce4" "$HOME/.local/share/xfce4"
 link_dir "$DATA_ROOT/Desktop" "$HOME/Desktop"
 
 for f in .gitconfig .git-credentials; do

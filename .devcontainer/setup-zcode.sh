@@ -11,6 +11,11 @@ fi
 
 log() { printf '[harness] %s\n' "$*"; }
 
+# Some images ship an empty /etc/machine-id, which upsets Chrome and D-Bus.
+if [[ ! -s /etc/machine-id ]]; then
+  tr -d '-' < /proc/sys/kernel/random/uuid > /etc/machine-id
+fi
+
 export DEBIAN_FRONTEND=noninteractive
 # The devcontainers base image ships a yarn apt source whose key is broken;
 # drop it so apt-get update succeeds.
@@ -35,6 +40,22 @@ if ! command -v google-chrome-stable >/dev/null 2>&1; then
   apt-get install -y --no-install-recommends /tmp/google-chrome-stable_current_amd64.deb
   rm -f /tmp/google-chrome-stable_current_amd64.deb
 fi
+
+# Chrome needs --no-sandbox inside an unprivileged container (user namespaces
+# are blocked). Provide wrappers and patch the desktop entry.
+cat > /usr/local/bin/google-chrome <<'WRAPPER'
+#!/bin/sh
+exec /usr/bin/google-chrome-stable --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-software-rasterizer "$@"
+WRAPPER
+chmod 755 /usr/local/bin/google-chrome
+cp /usr/local/bin/google-chrome /usr/local/bin/google-chrome-stable
+for entry in /usr/share/applications/google-chrome.desktop; do
+  if [[ -f "$entry" ]]; then
+    sed -i \
+      -e 's#^Exec=/usr/bin/google-chrome-stable\( \|$\)#Exec=/usr/bin/google-chrome-stable --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-software-rasterizer\1#' \
+      "$entry"
+  fi
+done
 
 latest_version() {
   local html ver
