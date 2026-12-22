@@ -12,6 +12,9 @@ fi
 log() { printf '[harness] %s\n' "$*"; }
 
 export DEBIAN_FRONTEND=noninteractive
+# The devcontainers base image ships a yarn apt source whose key is broken;
+# drop it so apt-get update succeeds.
+rm -f /etc/apt/sources.list.d/*yarn* /etc/apt/sources.list.d/yarn*
 apt-get update -y
 apt-get install -y --no-install-recommends \
   ca-certificates curl git sudo build-essential cmake ninja-build pkg-config \
