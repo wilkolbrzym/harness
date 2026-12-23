@@ -22,6 +22,5 @@ fi
 
 if ! tmux has-session -t keepalive 2>/dev/null; then
   echo "[harness-ui] starting keepalive tmux session"
-  tmux new-session -d -s keepalive \
-    'while true; do printf "[keepalive] %s\n" "$(date -u +%FT%TZ)"; sleep 60; done'
+  tmux new-session -d -s keepalive "bash '${SCRIPT_DIR}/keepalive-ssh.sh'"
 fi
